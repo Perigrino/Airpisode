@@ -5,6 +5,7 @@ struct MyShowsView: View {
     @State private var expandedID: String?
     @State private var pendingRemoval: Title?
     @SceneStorage("shows.search") private var searchText = ""
+    @SceneStorage("shows.archivedExpanded") private var archivedExpanded = false
     @AppStorage("shows.filter") private var filterRaw = Library.ShowFilter.all.rawValue
     @AppStorage("shows.sort") private var sortRaw = Library.LibrarySort.name.rawValue
 
@@ -24,6 +25,14 @@ struct MyShowsView: View {
         appState.library.orderedWithPinnedFirst(
             appState.library.queryShows(searchText: searchText, filter: filter, sort: sort)
         )
+    }
+
+    private var activeShows: [Title] {
+        shows.filter { appState.library.hasUpcomingWithinFourWeeks(titleID: $0.id) }
+    }
+
+    private var archivedShows: [Title] {
+        shows.filter { !appState.library.hasUpcomingWithinFourWeeks(titleID: $0.id) }
     }
 
     var body: some View {
@@ -49,8 +58,43 @@ struct MyShowsView: View {
                             clearFilters()
                         }
                     } else {
-                        ForEach(shows) { title in
-                            card(title).id(title.id)
+                        ForEach(activeShows) { title in
+                            card(title, isArchived: false).id(title.id)
+                        }
+
+                        // Archived section
+                        Button {
+                            withAnimation(Motion.smooth) {
+                                archivedExpanded.toggle()
+                            }
+                        } label: {
+                            HStack {
+                                Image(systemName: archivedExpanded ? "chevron.down" : "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                                    .animation(Motion.quick, value: archivedExpanded)
+                                Text("Archived Shows")
+                                    .font(.headline)
+                                    .foregroundStyle(.secondary)
+                                Text("(\(archivedShows.count))")
+                                    .font(.caption.monospacedDigit().weight(.medium))
+                                    .foregroundStyle(.tertiary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 1)
+                                    .background(Theme.chip, in: Capsule())
+                                Spacer()
+                            }
+                            .padding(.horizontal, Theme.Space.m)
+                            .padding(.vertical, Theme.Space.s)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+
+                        if archivedExpanded {
+                            ForEach(archivedShows) { title in
+                                card(title, isArchived: true).id(title.id)
+                            }
+                            .transition(.opacity.combined(with: .move(edge: .top)).combined(with: .scale(scale: 0.98, anchor: .top)))
                         }
                     }
                 }
@@ -125,6 +169,17 @@ struct MyShowsView: View {
             }
             .help("Filter shows")
         }
+
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                archivedExpanded.toggle()
+            } label: {
+                Label(
+                    archivedExpanded ? "Hide Archived" : "Show Archived",
+                    systemImage: archivedExpanded ? "archivebox.fill" : "archivebox"
+                )
+            }
+        }
     }
 
     private var filterBinding: Binding<Library.ShowFilter> {
@@ -136,7 +191,7 @@ struct MyShowsView: View {
     }
 
     @ViewBuilder
-    private func card(_ title: Title) -> some View {
+    private func card(_ title: Title, isArchived: Bool) -> some View {
         VStack(spacing: 0) {
             Button {
                 withAnimation(Motion.smooth) {
@@ -163,6 +218,24 @@ struct MyShowsView: View {
         }
         .background(PosterTintedCard(posterPath: title.posterPath, cornerRadius: Theme.Radius.l))
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.l, style: .continuous))
+        .overlay(
+            Group {
+                if isArchived {
+                    RoundedRectangle(cornerRadius: Theme.Radius.l, style: .continuous)
+                        .strokeBorder(Color.secondary.opacity(0.3), lineWidth: 1)
+                }
+            }
+        )
+        .opacity(isArchived && expandedID != title.id ? 0.55 : 1.0)
+        .overlay(alignment: .topTrailing) {
+            if isArchived {
+                Text("Archived")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 6)
+                    .padding(.trailing, 8)
+            }
+        }
     }
 
     @ViewBuilder

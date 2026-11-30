@@ -65,4 +65,23 @@ extension Library {
     private func airMoment(_ episode: Episode) -> Date? {
         episode.airTimestamp ?? episode.airDate
     }
+    
+    /// Returns true if the title has an episode (fetched or next‑airing) whose air date is within the next four weeks.
+    func hasUpcomingWithinFourWeeks(titleID: String, now: Date = .now) -> Bool {
+        let horizon = now.addingTimeInterval(28 * 24 * 3600) // 4 weeks
+        
+        // Check fetched episodes
+        if let episode = nextEpisode(forTitle: titleID, now: now),
+           let moment = airMoment(episode), moment <= horizon {
+            return true
+        }
+        
+        // Check nextAiring
+        if let airing = titles[titleID]?.nextAiring,
+           let date = airing.airDate, date >= now && date <= horizon {
+            return true
+        }
+        
+        return false
+    }
 }
