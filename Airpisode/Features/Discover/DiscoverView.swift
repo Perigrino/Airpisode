@@ -129,7 +129,8 @@ struct DiscoverView: View {
                 title: appState.library.entries.isEmpty ? "Find something to watch" : "Nothing to suggest yet",
                 message: appState.library.entries.isEmpty
                     ? "Search for a show or movie, then add it to your library to track new episodes and releases."
-                    : "Add a few more titles and suggestions will appear here."
+                    : "Add a few more titles and suggestions will appear here.",
+                festive: appState.festiveActive
             )
         } else {
             SectionHeader(
@@ -164,7 +165,8 @@ struct DiscoverView: View {
                 title: "No matches for “\(viewModel.trimmedQuery)”",
                 message: filter == .all
                     ? "Check the spelling, or try the show's original title."
-                    : "Try a different search, or show all results."
+                    : "Try a different search, or show all results.",
+                festive: appState.festiveActive
             )
         } else {
             SectionHeader(title: filter.label, count: filtered(viewModel.results).count)

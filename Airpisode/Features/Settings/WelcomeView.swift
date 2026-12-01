@@ -3,6 +3,7 @@ import SwiftUI
 /// First-run onboarding: explains what Airpisode is, then asks for the user's own TMDB key.
 /// Shown as a sheet only when no key is saved, so returning users are never asked again.
 struct WelcomeView: View {
+    @EnvironmentObject private var appState: AppState
     /// Called once a key is saved.
     var onDone: () -> Void
     /// Called when the user chooses to continue without a key.
@@ -15,9 +16,15 @@ struct WelcomeView: View {
                 VStack(spacing: Theme.Space.xs) {
                     Text("Airpisode")
                         .font(.title2.weight(.bold))
-                    Text("Never miss what's next.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    if let greeting = appState.festiveGreeting {
+                        Text(greeting)
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("Never miss what's next.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
 
@@ -46,6 +53,12 @@ struct WelcomeView: View {
         }
         .padding(Theme.Space.xxl)
         .frame(width: 480)
+        .festiveLayerActive(appState.festiveActive)
         .screenBackground()
+        .overlay {
+            FestiveTrim(surface: .splash, active: appState.festiveActive)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }

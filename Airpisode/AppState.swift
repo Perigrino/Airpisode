@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UserNotifications
 
 enum Secrets {
     /// The user's TMDB API key: one entered in Settings wins, otherwise the build-time
@@ -34,6 +35,33 @@ final class AppState: ObservableObject {
     /// Newest write wins, even when save tasks complete out of order.
     private var saveSequence: UInt64 = 0
 
+    // ── Festive Schedule (§2, §8.1b) ──────────────────────────────────────
+    /// The fixed seasonal window: **Dec 1 – Jan 6 inclusive**, judged in the user's
+    /// local calendar. There is no user control and no persisted override — the app
+    /// activates and deactivates it on its own.
+    struct FestiveSchedule {
+        static let startMonth = 12
+        static let startDay = 1
+        static let endMonth = 1
+        static let endDay = 6
+
+        static func isActive(on date: Date = .now, calendar: Calendar = .current) -> Bool {
+            let month = calendar.component(.month, from: date)
+            let day = calendar.component(.day, from: date)
+            switch month {
+            case 12:
+                return day >= startDay
+            case 1:
+                return day <= endDay
+            default:
+                return false
+            }
+        }
+    }
+
+    // Live boundary timer (§2.4) — one-shot midnight switch
+    @MainActor private var boundaryTimer: Timer?
+
     let tmdb: TMDBClientProtocol
     let notifications: NotificationScheduler
     let airTimes: AirTimeProviding
@@ -54,6 +82,7 @@ final class AppState: ObservableObject {
         // (Mark watched / Mute) reach the library mutations.
         AppDelegate.actionHandler = self
         installSystemObservers()
+        refreshFestiveBoundary()
     }
 
     // MARK: - System observers
@@ -74,7 +103,19 @@ final class AppState: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in await self?.handleSystemWake() }
         }
-        systemObservers = [wake, active]
+        // A time-zone change or manual clock/date change can cross the seasonal boundary
+        // without any wake or tick, so recompute and re-arm immediately.
+        let zone = NotificationCenter.default.addObserver(
+            forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.refreshFestiveBoundary() }
+        }
+        let clock = NotificationCenter.default.addObserver(
+            forName: .NSSystemClockDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.refreshFestiveBoundary() }
+        }
+        systemObservers = [wake, active, zone, clock]
     }
 
     /// The last wake/activation that was allowed to raise a late catch-up. A 15-minute floor
@@ -82,6 +123,9 @@ final class AppState: ObservableObject {
     private var lastLateCatchUpAt: Date?
 
     func handleSystemWake(now: Date = .now) async {
+        // A wake, app activation, or time-zone/clock change is when a midnight boundary
+        // may have been crossed while asleep. Recompute and re-arm the one-shot timer.
+        refreshFestiveBoundary(now: now)
         if Secrets.hasKey { await refreshSoonAiringTitles(now: now) }
         let window: TimeInterval
         if let last = lastLateCatchUpAt, now.timeIntervalSince(last) < 900 {
@@ -117,6 +161,53 @@ final class AppState: ObservableObject {
     func stopAlertReconciler() {
         alertReconciler?.invalidate()
         alertReconciler = nil
+    }
+
+    // MARK: - Festive schedule (§2.4, §8.1b)
+
+    /// Whether the festive overlay should be visible right now.
+    /// Purely calendar-driven: Dec 1 – Jan 6 inclusive. No user override.
+    var festiveActive: Bool {
+        FestiveSchedule.isActive()
+    }
+
+    /// Recompute the festive state and arm the single boundary timer that flips the layer at
+    /// the next local midnight. Cheap and idempotent: safe to call on every wake/activation.
+    func refreshFestiveBoundary(now: Date = .now) {
+        objectWillChange.send()
+        rescheduleFestiveTimer(after: now)
+    }
+
+    private func rescheduleFestiveTimer(after now: Date) {
+        boundaryTimer?.invalidate()
+        boundaryTimer = nil
+        let calendar = Calendar.current
+        // The next local midnight — the only instant the in-season flag can change.
+        let startOfToday = calendar.startOfDay(for: now)
+        guard let nextMidnight = calendar.date(byAdding: .day, value: 1, to: startOfToday) else { return }
+        // +1 second grace so the new day has definitely started when the layer re-evaluates.
+        let interval = max(1, nextMidnight.timeIntervalSince(now) + 1)
+        let timer = Timer(timeInterval: interval, repeats: false) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.objectWillChange.send()
+                self?.rescheduleFestiveTimer(after: .now)
+            }
+        }
+        boundaryTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    /// The seasonal greeting for the launch/welcome surface, or `nil` when none applies.
+    /// Only shown on the splash, and only when the overlay is actually visible and in season.
+    var festiveGreeting: String? {
+        guard festiveActive else { return nil }
+        let month = Calendar.current.component(.month, from: .now)
+        switch month {
+        case 12: return "Merry Christmas! 🎄"
+        case 1:  return "Happy New Year! ✨"
+        case 11: return "Happy Holidays! ❄️"
+        default: return nil
+        }
     }
 
     func tickAlertReconcile(now: Date = .now) async {
@@ -595,11 +686,6 @@ final class AppState: ObservableObject {
             pending: pending,
             now: now
         )
-    }
-
-    func sendTestAlert() async {
-        let poster = library.entries.compactMap { library.titles[$0.id]?.posterPath }.first
-        await notifications.sendTestAlert(posterPath: poster)
     }
 
     private func recordScheduleChanges(

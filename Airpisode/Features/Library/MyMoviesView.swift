@@ -35,19 +35,19 @@ struct MyMoviesView: View {
                             systemImage: "film",
                             title: "No movies yet",
                             message: "Track a movie and every release date — theaters, digital, physical — appears in To Watch.",
-                            actionTitle: "Find movies"
-                        ) {
-                            appState.selectedSection = .discover
-                        }
+                            actionTitle: "Find movies",
+                            action: { appState.selectedSection = .discover },
+                            festive: appState.festiveActive
+                        )
                     } else if movies.isEmpty {
                         EmptyState(
                             systemImage: "line.3.horizontal.decrease.circle",
                             title: "No movies match",
                             message: "Try a different search, or show everything again.",
-                            actionTitle: "Clear search and filters"
-                        ) {
-                            clearFilters()
-                        }
+                            actionTitle: "Clear search and filters",
+                            action: { clearFilters() },
+                            festive: appState.festiveActive
+                        )
                     } else {
                         ForEach(movies) { title in
                             card(title).id(title.id)

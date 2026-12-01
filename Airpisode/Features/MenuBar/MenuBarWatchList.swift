@@ -37,6 +37,7 @@ struct MenuBarWatchList: View {
         .padding(Theme.Space.m)
         .frame(width: 300)
         .tint(Theme.accentFill)
+        .festiveOverlay(.popover, active: appState.festiveActive)
     }
 
     // MARK: - Rows

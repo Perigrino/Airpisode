@@ -25,18 +25,20 @@ struct DiaryView: View {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || filter != .all
     }
 
+    private var festiveActive: Bool { appState.festiveActive }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
                 if !hasHistory {
-                    EmptyState(
-                        systemImage: "clock.arrow.circlepath",
-                        title: "Your diary is empty",
-                        message: "Mark an episode or movie watched and it lands here with the date.",
-                        actionTitle: "Go to To Watch"
-                    ) {
-                        appState.selectedSection = .dashboard
-                    }
+                        EmptyState(
+                            systemImage: "clock.arrow.circlepath",
+                            title: "Your diary is empty",
+                            message: "Mark an episode or movie watched and it lands here with the date.",
+                            actionTitle: "Go to To Watch",
+                            action: { appState.selectedSection = .dashboard },
+                            festive: festiveActive
+                        )
                 } else {
                     statsCard
 
@@ -46,15 +48,16 @@ struct DiaryView: View {
                                 systemImage: "magnifyingglass",
                                 title: "No matches",
                                 message: "Try a different show, episode, or filter.",
-                                actionTitle: "Clear search and filters"
-                            ) {
-                                clearFilters()
-                            }
+                                actionTitle: "Clear search and filters",
+                                action: { clearFilters() },
+                                festive: festiveActive
+                            )
                         } else {
                             EmptyState(
                                 systemImage: "clock",
                                 title: "Nothing watched in the last 7 days",
-                                message: "Your full history is still counted in the stats above."
+                                message: "Your full history is still counted in the stats above.",
+                                festive: festiveActive
                             )
                         }
                     } else {

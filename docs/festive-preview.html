@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Airpisode — Festive Layer Preview</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+
+  /* ---------- Preview page chrome (not part of the app) ---------- */
+  body {
+    --page-bg: #08080a;
+    --page-bar: rgba(8, 8, 10, 0.88);
+    --page-text: #f2f2f5;
+    --page-text-2: #9a9aa3;
+    --page-line: rgba(255, 255, 255, 0.09);
+    --seg-bg: rgba(255, 255, 255, 0.06);
+    --seg-border: rgba(255, 255, 255, 0.10);
+    --seg-active: #2a2a30;
+    --accent-ui: #b49cff;
+    --page-shadow: 0 30px 90px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.4);
+
+    min-height: 100vh;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+  body[data-appearance="light"] {
+    --page-bg: #e9e9ed;
+    --page-bar: rgba(233, 233, 237, 0.9);
+    --page-text: #17171b;
+    --page-text-2: #6a6a73;
+    --page-line: rgba(0, 0, 0, 0.10);
+    --seg-bg: rgba(0, 0, 0, 0.05);
+    --seg-border: rgba(0, 0, 0, 0.09);
+    --seg-active: #ffffff;
+    --accent-ui: #5b34c4;
+    --page-shadow: 0 28px 70px rgba(20, 20, 30, 0.22), 0 2px 6px rgba(20, 20, 30, 0.08);
+  }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 26px;
+    padding: 14px 26px 13px;
+    background: var(--page-bar);
+    border-bottom: 1px solid var(--page-line);
+    backdrop-filter: saturate(1.4) blur(18px);
+    -webkit-backdrop-filter: saturate(1.4) blur(18px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .brand-mark {
+    width: 30px; height: 30px; position: relative;
+    display: grid; place-items: center; flex: 0 0 auto;
+  }
+  .brand-mark .logo { grid-area: 1 / 1; width: 44px; height: 44px; }
+  .logo { display: block; }
+  body[data-appearance="light"] .logo-dark,
+  body[data-appearance="dark"] .logo-light { display: none; }
+  .brand h1 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
+  .brand p { margin: 1px 0 0; font-size: 10.5px; color: var(--page-text-2); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 13px 22px; }
+  .control { display: flex; flex-direction: column; gap: 5px; }
+  .control > .label {
+    font-size: 9px; font-weight: 650; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--page-text-2);
+  }
+
+  .seg {
+    display: inline-flex; gap: 2px; padding: 2px;
+    background: var(--seg-bg);
+    border: 1px solid var(--seg-border);
+    border-radius: 8px;
+  }
+  .seg button {
+    appearance: none; border: 0; background: transparent;
+    color: var(--page-text-2); cursor: pointer;
+    font: 500 11.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    padding: 6px 9px; border-radius: 6px; white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .seg button:hover { color: var(--page-text); }
+  .seg button[aria-pressed="true"] {
+    background: var(--seg-active); color: var(--page-text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  }
+
+  .date-wrap { display: flex; flex-direction: column; gap: 4px; }
+  input[type="date"] {
+    font: 500 11.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    background: var(--seg-bg); color: var(--page-text);
+    border: 1px solid var(--seg-border); border-radius: 7px;
+    padding: 5px 7px; color-scheme: dark;
+  }
+  body[data-appearance="light"] input[type="date"] { color-scheme: light; }
+  .presets { display: flex; gap: 3px; }
+  .presets button {
+    appearance: none; border: 0; background: transparent;
+    color: var(--page-text-2); cursor: pointer; padding: 1px 3px;
+    font: 500 9.5px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    border-radius: 4px;
+  }
+  .presets button:hover { color: var(--accent-ui); background: var(--seg-bg); }
+
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; height: 25px; }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .switch .track {
+    width: 32px; height: 19px; border-radius: 99px; position: relative;
+    background: var(--seg-bg); border: 1px solid var(--seg-border);
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .switch .thumb {
+    position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+    border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+    transition: transform 0.2s ease;
+  }
+  .switch input:checked + .track { background: var(--accent-ui); border-color: transparent; }
+  .switch input:checked + .track .thumb { transform: translateX(13px); }
+  .switch .switch-text { font-size: 11.5px; color: var(--page-text-2); }
+
+  .density { display: flex; align-items: center; gap: 8px; height: 25px; }
+  input[type="range"] {
+    width: 104px; accent-color: var(--accent-ui); cursor: pointer;
+  }
+  #densityValue { font-size: 10.5px; color: var(--page-text-2); min-width: 82px; font-variant-numeric: tabular-nums; }
+
+  main { padding: 26px 24px 40px; }
+  .stage-viewport { width: 100%; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; }
+  .stage-inner {
+    width: 1040px; flex: 0 0 auto;
+    height: var(--stage-h, 660px);
+    transform-origin: top center;
+    display: flex; justify-content: center; align-items: flex-start;
+  }
+  body[data-surface="main"] .stage-inner { --stage-h: 660px; }
+  body[data-surface="popover"] .stage-inner { --stage-h: 390px; }
+  body[data-surface="splash"] .stage-inner { --stage-h: 640px; }
+
+  .surface { display: none; }
+  body[data-surface="main"] .surface-main { display: block; }
+  body[data-surface="popover"] .surface-popover { display: block; }
+  body[data-surface="splash"] .surface-splash { display: block; }
+
+  .status-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    max-width: 1040px; margin: 18px auto 0; padding: 0 2px;
+  }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em;
+    padding: 4px 9px 4px 7px; border-radius: 99px;
+    border: 1px solid var(--page-line); background: var(--seg-bg);
+    color: var(--page-text-2);
+  }
+  .status-pill i {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #8a8a93; transition: background 0.25s ease, box-shadow 0.25s ease;
+  }
+  body.is-festive .status-pill i { background: #ffc46b; box-shadow: 0 0 7px rgba(255, 196, 107, 0.7); }
+  body.is-festive .status-pill { color: var(--page-text); }
+  .status-detail { font-size: 11px; color: var(--page-text-2); font-variant-numeric: tabular-nums; }
+  .footnote {
+    max-width: 1040px; margin: 12px auto 0; padding: 0 2px;
+    font-size: 10.5px; line-height: 1.55; color: var(--page-text-2);
+  }
+  .footnote b { color: var(--page-text); font-weight: 600; }
+  .footnote code {
+    font: 10px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+    background: var(--seg-bg); border: 1px solid var(--seg-border);
+    padding: 1px 4px; border-radius: 4px;
+  }
+</style>
+<style>
+  /* ---------- App tokens (mirrors Theme.swift / docs/DESIGN.md) ---------- */
+  body[data-appearance="dark"] {
+    --bg: #0e0e11;
+    --card: #1c1c21;
+    --sidebar: rgba(20, 20, 24, 0.72);
+    --chip: rgba(255, 255, 255, 0.075);
+    --hairline: rgba(255, 255, 255, 0.09);
+    --text-1: #f2f2f5;
+    --text-2: #9b9ba4;
+    --text-3: #6f6f78;
+    --accent: #b49cff;
+    --accent-fill: #7c5ce0;
+    --accent-soft: rgba(180, 156, 255, 0.14);
+    --window-border: rgba(255, 255, 255, 0.10);
+    --window-shadow: var(--page-shadow);
+
+    --snow: #eef3ff;
+    --warm-glow: rgba(255, 200, 120, 0.20);
+    --gold: rgba(255, 196, 120, 0.42);
+    --garland-accent: rgba(233, 98, 47, 0.42);
+    --tree: #2f6b4f;
+    --trunk: #6a452c;
+    --tree-star: #ffd27a;
+    --snowbank: rgba(255, 255, 255, 0.18);
+    --flake-shadow: none;
+    --op-scale: 1;
+    --tree-shadow: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+  }
+  body[data-appearance="light"] {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --sidebar: rgba(255, 255, 255, 0.55);
+    --chip: rgba(0, 0, 0, 0.055);
+    --hairline: rgba(0, 0, 0, 0.09);
+    --text-1: #1b1b20;
+    --text-2: #6c6c75;
+    --text-3: #8e8e96;
+    --accent: #5b34c4;
+    --accent-fill: #6d3fd1;
+    --accent-soft: rgba(91, 52, 196, 0.10);
+    --window-border: rgba(0, 0, 0, 0.12);
+    --window-shadow: var(--page-shadow);
+
+    --snow: #5a6f9c;
+    --warm-glow: rgba(255, 180, 90, 0.13);
+    --gold: rgba(255, 196, 120, 0.42);
+    --garland-accent: rgba(233, 98, 47, 0.42);
+    --tree: #2b5f47;
+    --trunk: #6b4a30;
+    --tree-star: #d99b00;
+    --snowbank: rgba(90, 111, 156, 0.14);
+    --flake-shadow: 0 0 1.5px rgba(255, 255, 255, 0.55);
+    --op-scale: 1.55;
+    --tree-shadow: drop-shadow(0 2px 3px rgba(40, 40, 50, 0.16));
+  }
+
+  /* ---------- Window shell ---------- */
+  .window, .splash, .popover {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+    border: 1px solid var(--window-border);
+    box-shadow: var(--window-shadow);
+  }
+  .window { width: 1040px; height: 640px; border-radius: 12px; }
+  .splash { width: 560px; height: 620px; border-radius: 20px; }
+  .popover { width: 360px; height: 350px; border-radius: 14px; background: var(--card); }
+
+  .window-content { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; }
+
+  /* ---------- Titlebar ---------- */
+  .titlebar {
+    height: 52px; flex: 0 0 52px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .traffic { display: flex; gap: 8px; padding: 0 3px; }
+  .traffic i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .traffic i:nth-child(1) { background: #ff5f57; }
+  .traffic i:nth-child(2) { background: #febc2e; }
+  .traffic i:nth-child(3) { background: #28c840; }
+
+  .icon-btn {
+    appearance: none; border: 0; background: transparent;
+    width: 28px; height: 28px; border-radius: 7px;
+    display: grid; place-items: center; color: var(--text-2);
+    cursor: default; flex: 0 0 auto;
+  }
+  .icon-btn:hover { background: var(--chip); color: var(--text-1); }
+  .icon-btn .sf-icon { width: 15px; height: 15px; }
+
+  /* Exact SF Symbols rendered from the system, tinted via mask. */
+  .sf-icon {
+    display: inline-block; flex: 0 0 auto;
+    width: 14px; height: 14px;
+    background-color: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+  }
+
+  .title-block { display: flex; flex-direction: column; gap: 1px; min-width: 0; margin-left: 2px; }
+  .title-block strong { font-size: 12.5px; font-weight: 650; color: var(--text-1); letter-spacing: -0.01em; }
+  .title-block span { font-size: 10.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .titlebar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .titlebar-mark {
+    display: inline-flex; color: var(--text-2); opacity: 0.45;
+    padding-right: 2px; transition: opacity 0.35s ease;
+  }
+  .titlebar-mark .sf-icon { width: 11px; height: 11px; }
+
+  /* ---------- Sidebar ---------- */
+  .body-row { display: flex; flex: 1; min-height: 0; }
+  .sidebar {
+    width: 188px; flex: 0 0 188px;
+    display: flex; flex-direction: column;
+    padding: 10px 10px 10px;
+    border-right: 1px solid var(--hairline);
+    background: var(--sidebar);
+  }
+  .sidebar-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.02em;
+    color: var(--text-3); padding: 2px 10px 7px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px;
+    height: 28px; padding: 0 9px; border-radius: 7px;
+    color: var(--text-2); font-size: 12.5px;
+    cursor: default; text-decoration: none;
+  }
+  .nav-item .sf-icon { width: 14px; height: 14px; }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 550; }
+  .nav-item .count { margin-left: auto; font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .nav-item.active .count { color: var(--accent); opacity: 0.75; }
+  .sidebar-foot {
+    margin-top: auto; padding: 8px 8px 0;
+    border-top: 1px solid var(--hairline);
+    display: flex; align-items: center; gap: 5px;
+    font-size: 10.5px; color: var(--text-3);
+  }
+  .sidebar-foot .sf-check { width: 11px; height: 11px; }
+  .sidebar-mark { display: inline-flex; align-items: center; gap: 3px; margin-left: 3px; opacity: 0.55; transition: opacity 0.35s ease; }
+  .sidebar-mark .sf-snowflake { width: 9px; height: 9px; }
+
+  /* ---------- Content ---------- */
+  .content { flex: 1; min-width: 0; padding: 16px 22px 44px; overflow: hidden; }
+  .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+  .page-head h2 { margin: 0; font-size: 19px; line-height: 1.2; font-weight: 650; letter-spacing: -0.015em; color: var(--text-1); }
+  .page-head p { margin: 3px 0 0; font-size: 11.5px; color: var(--text-2); }
+  .updated { font-size: 10.5px; color: var(--text-3); padding-top: 4px; white-space: nowrap; }
+
+  .card { background: var(--card); border: 1px solid var(--hairline); border-radius: 14px; }
+  .card + .card, .section + .card { margin-top: 8px; }
+  .card-head { display: flex; align-items: center; gap: 7px; padding: 11px 14px 3px; }
+  .card-head strong { font-size: 12.5px; font-weight: 600; color: var(--text-1); }
+  .count {
+    font-size: 9.5px; font-weight: 600; color: var(--text-2);
+    background: var(--chip); border-radius: 5px; padding: 1.5px 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-note { margin-left: auto; font-size: 10px; color: var(--text-3); }
+
+  .row { display: flex; align-items: center; gap: 12px; padding: 8px 14px 10px; min-height: 60px; }
+  .card + .card .row, .card .row + .row { border-top: 1px solid var(--hairline); }
+  .row-card .row { padding: 9px 12px; min-height: 64px; }
+
+  .dur {
+    width: 44px; height: 44px; flex: 0 0 44px;
+    border-radius: 10px; background: var(--accent-soft); color: var(--accent);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  }
+  .dur b { font-size: 13.5px; font-weight: 650; line-height: 1; letter-spacing: -0.01em; }
+  .dur span { font-size: 7.5px; font-weight: 650; letter-spacing: 0.07em; }
+
+  .poster {
+    width: 32px; height: 44px; flex: 0 0 auto; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    letter-spacing: 0.02em;
+  }
+  .poster.large { width: 40px; height: 56px; font-size: 12px; border-radius: 7px; }
+  .p1 { background: linear-gradient(145deg, #3d6b7a, #152c33); }
+  .p2 { background: linear-gradient(145deg, #b0632f, #4a2415); }
+  .p3 { background: linear-gradient(145deg, #6d4a9c, #2a1b42); }
+  .p4 { background: linear-gradient(145deg, #9c3b46, #3d151b); }
+  .p5 { background: linear-gradient(145deg, #4a7a52, #1c3322); }
+  .p6 { background: linear-gradient(145deg, #a8892f, #3d3010); }
+
+  .row-main { flex: 1; min-width: 0; }
+  .row-main strong {
+    display: block; font-size: 12.5px; font-weight: 600; color: var(--text-1);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .row-main span {
+    display: block; font-size: 10.5px; color: var(--text-2); margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .row-meta { font-size: 10.5px; color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .row-right { display: flex; align-items: center; gap: 10px; }
+  .pill-button {
+    appearance: none; border: 1px solid var(--hairline);
+    background: var(--chip); color: var(--text-2);
+    font: 500 10.5px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    padding: 4px 8px; border-radius: 6px; cursor: default; white-space: nowrap;
+  }
+  .section {
+    display: flex; align-items: center; gap: 6px;
+    margin: 14px 2px 7px;
+    font-size: 11.5px; font-weight: 600; color: var(--text-1);
+  }
+  .section:first-of-type { margin-top: 13px; }
+
+  /* ---------- Popover ---------- */
+  .popover-content { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; }
+  .pop-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 14px 16px 10px; border-bottom: 1px solid var(--hairline);
+  }
+  .pop-head strong { font-size: 13px; font-weight: 650; color: var(--text-1); letter-spacing: -0.01em; }
+  .pop-head span { font-size: 10.5px; color: var(--text-3); }
+  .pop-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-height: 56px; border-bottom: 1px solid var(--hairline); }
+  .pop-row .dur { width: 36px; height: 36px; flex-basis: 36px; border-radius: 8px; }
+  .pop-row .dur b { font-size: 12px; }
+  .pop-row .poster { width: 26px; height: 36px; font-size: 8.5px; }
+  .pop-row .row-main strong { font-size: 12px; }
+  .pop-row .row-main span { font-size: 10px; }
+  .pop-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding: 9px 16px 11px; }
+  .pop-foot span { font-size: 10px; color: var(--text-3); }
+  .pop-cta {
+    appearance: none; border: 0; background: transparent;
+    color: var(--accent); font: 600 11px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    padding: 6px 0; cursor: default;
+  }
+
+  /* ---------- Splash ---------- */
+  .splash-content {
+    position: relative; z-index: 2; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding-bottom: 64px;
+  }
+  .app-mark {
+    width: 84px; height: 84px; position: relative;
+    display: grid; place-items: center;
+  }
+  .app-mark .logo { grid-area: 1 / 1; width: 124px; height: 124px; }
+  .splash-title { margin: 16px 0 0; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; color: var(--text-1); }
+  .splash-greeting { margin: 14px 0 0; font-size: 23px; font-weight: 650; letter-spacing: -0.02em; color: var(--text-1); }
+  .splash-sub { margin: 6px 0 0; font-size: 11.5px; color: var(--text-2); }
+
+  /* ---------- Festive layers (§4) ---------- */
+
+  /* 4.1 Warm glow — one radial gradient, no animation. */
+  .glow {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(520px 360px at 88% -8%, var(--warm-glow), transparent 72%);
+    transition: opacity 0.35s ease;
+  }
+
+  /* 4.2 Snowfall — deterministic CSS particles; one container per surface. */
+  .snow {
+    position: absolute; inset: 0; z-index: 1;
+    overflow: hidden; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .flake-outer {
+    position: absolute; top: -8%;
+    display: block;
+    animation: fall var(--dur) linear infinite;
+    animation-delay: var(--delay);
+    will-change: top, transform;
+  }
+  .flake-inner {
+    display: block; width: 100%; height: 100%;
+    border-radius: 50%;
+    background: var(--snow);
+    opacity: calc(var(--op) * var(--op-scale));
+    box-shadow: var(--flake-shadow);
+    animation: sway var(--sway-dur) ease-in-out infinite;
+    animation-delay: var(--sway-delay);
+  }
+  @keyframes fall {
+    0%   { top: -8%;  opacity: 0; transform: translateX(0); }
+    8%   { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { top: 108%; opacity: 0; transform: translateX(var(--drift)); }
+  }
+  @keyframes sway {
+    0%, 100% { transform: translateX(calc(var(--sway) * -1)); }
+    50%      { transform: translateX(var(--sway)); }
+  }
+
+  /* 4.3 Edge garland — 1 px hairline + tiny twinkling bulbs. */
+  .garland {
+    position: absolute; left: 0; right: 0; top: 0;
+    height: 9px; z-index: 4; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .garland.bottom { top: auto; bottom: 0; height: 12px; }
+  .garland::before {
+    content: ""; position: absolute; left: 4%; right: 4%; top: 5px; height: 1px;
+    background: linear-gradient(90deg,
+      transparent,
+      var(--gold) 12%,
+      var(--garland-accent) 50%,
+      var(--gold) 88%,
+      transparent);
+  }
+  .garland.bottom::before { top: auto; bottom: 1px; left: 0; right: 0; }
+  .bulb {
+    position: absolute; top: 3px;
+    width: 2.5px; height: 2.5px; border-radius: 50%;
+    background: var(--bulb);
+    box-shadow: 0 0 5px var(--bulb);
+    animation: twinkle var(--tw-dur) ease-in-out infinite;
+    animation-delay: var(--tw-delay);
+  }
+  .garland.bottom .bulb { top: auto; bottom: 1.5px; width: 3px; height: 3px; }
+  body[data-appearance="light"] .bulb {
+    box-shadow: 0 0 5px var(--bulb), 0 1px 2px rgba(140, 90, 20, 0.28);
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.22; transform: scale(0.85); }
+    50%      { opacity: 0.95; transform: scale(1); }
+  }
+
+  /* 4.4 Little evergreen trees. */
+  .tree {
+    position: absolute; z-index: 3; pointer-events: none;
+    opacity: var(--tree-op, 0.48);
+    filter: var(--tree-shadow);
+    transition: opacity 0.35s ease;
+  }
+  .tree polygon { fill: var(--tree); }
+  .tree rect { fill: var(--trunk); }
+  .tree circle { fill: var(--tree-star); }
+  .tree-main-back  { right: 33px; bottom: 4px; width: 14px; height: 20px; --tree-op: 0.36; }
+  .tree-main-front { right: 14px; bottom: 5px; width: 22px; height: 30px; --tree-op: 0.48; }
+  .tree-popover    { right: 10px; bottom: 4px; width: 15px; height: 21px; --tree-op: 0.48; }
+  .tree-splash-left  { left: 26px;  bottom: 6px; width: 30px; height: 40px; --tree-op: 0.62; }
+  .tree-splash-right { right: 30px; bottom: 6px; width: 22px; height: 30px; --tree-op: 0.50; }
+  .tree.inline {
+    position: static; width: 11px; height: 15px;
+    --tree-op: 1; opacity: 1; filter: none;
+  }
+
+  /* 4.5 Snowbank (splash only). */
+  .snowbank {
+    position: absolute; left: -4%; right: -4%; bottom: -6px; height: 30px;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: linear-gradient(to top, var(--snowbank), transparent 90%);
+    z-index: 1; pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+
+  /* 5.1 One switch controls everything; fade out over ~350 ms. */
+  body.festive-off .glow,
+  body.festive-off .snow,
+  body.festive-off .garland,
+  body.festive-off .tree,
+  body.festive-off .snowbank,
+  body.festive-off .titlebar-mark,
+  body.festive-off .sidebar-mark { opacity: 0; }
+
+  /* 5.2 Reduce Motion: still scatter, static bulbs. */
+  body.reduce-motion .flake-outer {
+    animation: none;
+    top: var(--still);
+    opacity: 1;
+    transform: none;
+  }
+  body.reduce-motion .flake-inner { animation: none; transform: none; }
+  body.reduce-motion .bulb { animation: none; opacity: 0.6; transform: none; }
+
+  /* Decorative layers never receive hits and are hidden from AT. */
+  .glow, .snow, .garland, .tree, .snowbank, .titlebar-mark, .sidebar-mark {
+    pointer-events: none;
+    user-select: none;
+  }
+
+</style>
+</head>
+<body data-appearance="dark" data-surface="main" class="is-festive">
+<header class="preview-bar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <img class="logo logo-light" src="festive-assets/logo-light.png" alt="">
+      <img class="logo logo-dark" src="festive-assets/logo-dark.png" alt="">
+    </div>
+    <div>
+      <h1>Festive layer</h1>
+      <p>Preview · approve before implementation</p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="control">
+      <span class="label">Appearance</span>
+      <div class="seg" id="appearanceSeg" role="group" aria-label="Appearance">
+        <button type="button" data-value="light" aria-pressed="false">Light</button>
+        <button type="button" data-value="dark" aria-pressed="true">Dark</button>
+      </div>
+    </div>
+
+    <div class="control">
+      <span class="label">Surface</span>
+      <div class="seg" id="surfaceSeg" role="group" aria-label="Surface">
+        <button type="button" data-value="main" aria-pressed="true">Main window</button>
+        <button type="button" data-value="popover" aria-pressed="false">Popover</button>
+        <button type="button" data-value="splash" aria-pressed="false">Splash</button>
+      </div>
+    </div>
+
+    <div class="control">
+      <span class="label">Date</span>
+      <div class="date-wrap">
+        <input type="date" id="dateInput" aria-label="Preview date">
+        <div class="presets" id="datePresets">
+          <button type="button" data-date="11-30">Nov 30</button>
+          <button type="button" data-date="12-01">Dec 1</button>
+          <button type="button" data-date="12-24">Dec 24</button>
+          <button type="button" data-date="01-01">Jan 1</button>
+          <button type="button" data-date="07-04">Jul 4</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="control">
+      <span class="label">Motion</span>
+      <label class="switch">
+        <input type="checkbox" id="reduceMotion">
+        <span class="track"><span class="thumb"></span></span>
+        <span class="switch-text">Reduce Motion</span>
+      </label>
+    </div>
+
+    <div class="control">
+      <span class="label">Snow density</span>
+      <div class="density">
+        <input type="range" id="density" min="20" max="55" step="1" value="55" aria-label="Snow density">
+        <span id="densityValue">55 flakes</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="stage-viewport" id="stageViewport">
+    <div class="stage-inner" id="stageInner">
+
+      <!-- ============ MAIN WINDOW ============ -->
+      <section class="surface surface-main" aria-label="Main window preview">
+        <div class="window">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="snow" data-factor="1" aria-hidden="true"></div>
+
+          <div class="window-content">
+            <div class="titlebar">
+              <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+              <button class="icon-btn" type="button" aria-label="Toggle sidebar">
+                <span class="sf-icon" style="--icon:url('festive-assets/icon-sidebar.png')"></span>
+              </button>
+              <div class="title-block">
+                <strong>To Watch</strong>
+                <span>Everything airing soon and waiting for you</span>
+              </div>
+              <div class="titlebar-right">
+                <span class="titlebar-mark" aria-hidden="true">
+                  <span class="sf-icon" style="--icon:url('festive-assets/icon-snowflake.png')"></span>
+                </span>
+                <button class="icon-btn" type="button" aria-label="Refresh releases">
+                  <span class="sf-icon" style="--icon:url('festive-assets/icon-refresh.png')"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="body-row">
+              <aside class="sidebar">
+                <div class="sidebar-label">Library</div>
+                <a class="nav-item active" href="#" aria-current="page">
+                  <span class="sf-icon" style="--icon:url('festive-assets/icon-checklist.png')"></span>
+                  <span>To Watch</span>
+                </a>
+                <a class="nav-item" href="#">
+                  <span class="sf-icon" style="--icon:url('festive-assets/icon-tv.png')"></span>
+                  <span>Shows</span><span class="count">13</span>
+                </a>
+                <a class="nav-item" href="#">
+                  <span class="sf-icon" style="--icon:url('festive-assets/icon-film.png')"></span>
+                  <span>Movies</span><span class="count">1</span>
+                </a>
+                <a class="nav-item" href="#">
+                  <span class="sf-icon" style="--icon:url('festive-assets/icon-clock.png')"></span>
+                  <span>Diary</span>
+                </a>
+                <a class="nav-item" href="#">
+                  <span class="sf-icon" style="--icon:url('festive-assets/icon-search.png')"></span>
+                  <span>Discover</span>
+                </a>
+
+                <div class="sidebar-foot">
+                  <span class="sf-icon sf-check" style="--icon:url('festive-assets/icon-check.png')"></span>
+                  <span>Updated just now</span>
+                  <span class="sidebar-mark" aria-hidden="true">
+                    <svg class="tree inline" viewBox="0 0 24 32">
+                      <circle cx="12" cy="2.6" r="1.5"/>
+                      <polygon points="12,4 18.5,13 5.5,13"/>
+                      <polygon points="12,10 20.5,21 3.5,21"/>
+                      <polygon points="12,17 22.5,29 1.5,29"/>
+                      <rect x="10.4" y="29" width="3.2" height="2.6" rx=".6"/>
+                    </svg>
+                    <span class="sf-icon sf-snowflake" style="--icon:url('festive-assets/icon-snowflake.png')"></span>
+                  </span>
+                </div>
+              </aside>
+
+              <div class="content">
+                <div class="page-head">
+                  <div>
+                    <h2>Next up</h2>
+                    <p>1 waiting · 4 in the next seven days.</p>
+                  </div>
+                  <span class="updated">Updated just now</span>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <strong>Movies waiting</strong>
+                    <span class="count">1</span>
+                    <span class="card-note">Aired · not watched</span>
+                  </div>
+                  <div class="row">
+                    <div class="poster large p4">SF</div>
+                    <div class="row-main">
+                      <strong>Street Fighter</strong>
+                      <span>Physical · US</span>
+                    </div>
+                    <div class="row-right">
+                      <span class="row-meta">16 Oct</span>
+                      <span class="pill-button">Mark watched</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="section"><span>Today</span><span class="count">2</span></div>
+                <div class="card row-card">
+                  <div class="row">
+                    <div class="dur"><b>4</b><span>MINS</span></div>
+                    <div class="poster p1">AE</div>
+                    <div class="row-main">
+                      <strong>Abbott Elementary</strong>
+                      <span>S6E4 · Halloween Party</span>
+                      <span>Today, 12:30 am</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="card row-card">
+                  <div class="row">
+                    <div class="dur"><b>1</b><span>HR</span></div>
+                    <div class="poster p6">SP</div>
+                    <div class="row-main">
+                      <strong>South Park</strong>
+                      <span>S29E4 · Guinea Pig On A Stick</span>
+                      <span>Today, 2:00 am</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="section"><span>This Week</span><span class="count">2</span></div>
+                <div class="card row-card">
+                  <div class="row">
+                    <div class="dur"><b>23</b><span>HRS</span></div>
+                    <div class="poster p2">GM</div>
+                    <div class="row-main">
+                      <strong>Georgie &amp; Mandy's First Marriage</strong>
+                      <span>S3E4 · The Devil's Interval and a British Stripper</span>
+                      <span>Tomorrow, 12:00 am</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="card row-card">
+                  <div class="row">
+                    <div class="dur"><b>3</b><span>DAYS</span></div>
+                    <div class="poster p5">GJ</div>
+                    <div class="row-main">
+                      <strong>GET JIRO</strong>
+                      <span>S1E6 · Tokyo Story</span>
+                      <span>Sun, 3:59 am</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="garland top" data-bulbs="9" aria-hidden="true"></div>
+          <div class="garland bottom" data-bulbs="11" aria-hidden="true"></div>
+          <svg class="tree tree-main-back" viewBox="0 0 24 32" aria-hidden="true">
+            <circle cx="12" cy="2.6" r="1.5"/>
+            <polygon points="12,4 18.5,13 5.5,13"/>
+            <polygon points="12,10 20.5,21 3.5,21"/>
+            <polygon points="12,17 22.5,29 1.5,29"/>
+            <rect x="10.4" y="29" width="3.2" height="2.6" rx=".6"/>
+          </svg>
+          <svg class="tree tree-main-front" viewBox="0 0 24 32" aria-hidden="true">
+            <circle cx="12" cy="2.6" r="1.5"/>
+            <polygon points="12,4 18.5,13 5.5,13"/>
+            <polygon points="12,10 20.5,21 3.5,21"/>
+            <polygon points="12,17 22.5,29 1.5,29"/>
+            <rect x="10.4" y="29" width="3.2" height="2.6" rx=".6"/>
+          </svg>
+        </div>
+      </section>
+
+      <!-- ============ MENU-BAR POPOVER ============ -->
+      <section class="surface surface-popover" aria-label="Menu bar popover preview">
+        <div class="popover">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="snow" data-factor="0.55" aria-hidden="true"></div>
+
+          <div class="popover-content">
+            <div class="pop-head">
+              <strong>Up next</strong>
+              <span>4 waiting</span>
+            </div>
+
+            <div class="pop-row">
+              <div class="dur"><b>4</b><span>MINS</span></div>
+              <div class="poster p1">AE</div>
+              <div class="row-main">
+                <strong>Abbott Elementary</strong>
+                <span>S6E4 · Today, 12:30 am</span>
+              </div>
+            </div>
+            <div class="pop-row">
+              <div class="dur"><b>23</b><span>HRS</span></div>
+              <div class="poster p2">GM</div>
+              <div class="row-main">
+                <strong>Georgie &amp; Mandy</strong>
+                <span>S3E4 · Tomorrow, 12:00 am</span>
+              </div>
+            </div>
+            <div class="pop-row">
+              <div class="dur"><b>3</b><span>DAYS</span></div>
+              <div class="poster p5">GJ</div>
+              <div class="row-main">
+                <strong>GET JIRO</strong>
+                <span>S1E6 · Sun, 3:59 am</span>
+              </div>
+            </div>
+            <div class="pop-row">
+              <div class="poster p4">SF</div>
+              <div class="row-main">
+                <strong>Street Fighter</strong>
+                <span>Movie · 16 Oct</span>
+              </div>
+            </div>
+
+            <div class="pop-foot">
+              <span>Updated just now</span>
+              <button class="pop-cta" type="button">Open Airpisode →</button>
+            </div>
+          </div>
+
+          <div class="garland top" data-bulbs="7" aria-hidden="true"></div>
+          <div class="garland bottom" data-bulbs="7" aria-hidden="true"></div>
+          <svg class="tree tree-popover" viewBox="0 0 24 32" aria-hidden="true">
+            <circle cx="12" cy="2.6" r="1.5"/>
+            <polygon points="12,4 18.5,13 5.5,13"/>
+            <polygon points="12,10 20.5,21 3.5,21"/>
+            <polygon points="12,17 22.5,29 1.5,29"/>
+            <rect x="10.4" y="29" width="3.2" height="2.6" rx=".6"/>
+          </svg>
+        </div>
+      </section>
+
+      <!-- ============ LAUNCH SPLASH ============ -->
+      <section class="surface surface-splash" aria-label="Launch splash preview">
+        <div class="splash">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="snow" data-factor="0.7" aria-hidden="true"></div>
+          <div class="snowbank" aria-hidden="true"></div>
+
+          <div class="splash-content">
+            <div class="app-mark" aria-hidden="true">
+              <img class="logo logo-light" src="festive-assets/logo-light.png" alt="">
+              <img class="logo logo-dark" src="festive-assets/logo-dark.png" alt="">
+            </div>
+            <h2 class="splash-title">Airpisode</h2>
+            <p class="splash-greeting" id="splashGreeting">Happy Holidays! ❄️</p>
+            <p class="splash-sub">Opening your library…</p>
+          </div>
+
+          <div class="garland top" data-bulbs="9" aria-hidden="true"></div>
+          <div class="garland bottom" data-bulbs="9" aria-hidden="true"></div>
+          <svg class="tree tree-splash-left" viewBox="0 0 24 32" aria-hidden="true">
+            <circle cx="12" cy="2.6" r="1.5"/>
+            <polygon points="12,4 18.5,13 5.5,13"/>
+            <polygon points="12,10 20.5,21 3.5,21"/>
+            <polygon points="12,17 22.5,29 1.5,29"/>
+            <rect x="10.4" y="29" width="3.2" height="2.6" rx=".6"/>
+          </svg>
+          <svg class="tree tree-splash-right" viewBox="0 0 24 32" aria-hidden="true">
+            <circle cx="12" cy="2.6" r="1.5"/>
+            <polygon points="12,4 18.5,13 5.5,13"/>
+            <polygon points="12,10 20.5,21 3.5,21"/>
+            <polygon points="12,17 22.5,29 1.5,29"/>
+            <rect x="10.4" y="29" width="3.2" height="2.6" rx=".6"/>
+          </svg>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="status-row">
+    <span class="status-pill"><i></i><span id="statusText">In season</span></span>
+    <span class="status-detail" id="statusDetail"></span>
+  </div>
+  <p class="footnote">
+    <b>Season window:</b> Dec 1 – Jan 6 inclusive, judged in the local calendar.
+    The layer is decorative only: every overlay is <code>pointer-events: none</code> and hidden from accessibility.
+    Light mode uses <code>#5A6F9C</code> snow at ~1.55× opacity with a faint white halo; Reduce Motion freezes the scatter and the bulbs.
+  </p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (sel) { return document.querySelector(sel); };
+  var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+
+  var PALETTE = ["#FFD27A", "#FF9A76", "#FFF1D6", "#E9622F", "#FFC46B"];
+
+  var state = {
+    appearance: "dark",
+    surface: "main",
+    date: new Date(),
+    reduceMotion: false,
+    density: 55
+  };
+
+  /* ---------- Deterministic pseudo-random (§7.1) ---------- */
+  function unit(i, salt) {
+    var x = (i * 374761393 + salt * 668265263) >>> 0;
+    x = (x ^ (x >>> 13)) >>> 0;
+    x = Math.imul(x, 1274126177) >>> 0;
+    x = (x ^ (x >>> 16)) >>> 0;
+    return (x % 100000) / 100000;
+  }
+
+  /* ---------- Season logic (§2) ---------- */
+  function isActive(date) {
+    var m = date.getMonth() + 1;
+    var d = date.getDate();
+    return m === 12 || (m === 1 && d <= 6);
+  }
+
+  function greetingFor(date) {
+    if (!isActive(date)) return null;
+    var m = date.getMonth() + 1;
+    if (m === 12) return "Merry Christmas! 🎄";
+    if (m === 1) return "Happy New Year! ✨";
+    return null;
+  }
+
+  function shouldShow() {
+    return isActive(state.date);
+  }
+
+  function nextTransition(after) {
+    var y = after.getFullYear();
+    var candidates = [
+      new Date(y, 11, 1),
+      new Date(y + 1, 0, 7),
+      new Date(y - 1, 11, 1),
+      new Date(y, 0, 7)
+    ];
+    var future = candidates.filter(function (d) { return d > after; });
+    future.sort(function (a, b) { return a - b; });
+    return future.length ? future[0] : null;
+  }
+
+  function parseDate(iso) {
+    var parts = iso.split("-").map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+  }
+
+  /* ---------- Snow (§4.2 / §7.2) ---------- */
+  function buildSnow(container) {
+    var factor = parseFloat(container.dataset.factor || "1");
+    var count = Math.round(state.density * factor);
+    container.innerHTML = "";
+    var frag = document.createDocumentFragment();
+
+    for (var i = 0; i < count; i++) {
+      var size = 1.2 + unit(i, 3) * 2.6;
+      var dur = 9 + unit(i, 5) * 14;
+
+      var outer = document.createElement("span");
+      outer.className = "flake-outer";
+      outer.style.left = (unit(i, 1) * 100).toFixed(2) + "%";
+      outer.style.width = size.toFixed(2) + "px";
+      outer.style.height = size.toFixed(2) + "px";
+      outer.style.setProperty("--dur", dur.toFixed(1) + "s");
+      outer.style.setProperty("--delay", (-unit(i, 13) * dur).toFixed(1) + "s");
+      outer.style.setProperty("--drift", ((unit(i, 9) - 0.5) * 60).toFixed(1) + "px");
+      outer.style.setProperty("--still", (unit(i, 11) * 100).toFixed(1) + "%");
+      outer.style.setProperty("--op", (0.22 + unit(i, 7) * 0.5).toFixed(2));
+
+      var inner = document.createElement("span");
+      inner.className = "flake-inner";
+      inner.style.setProperty("--sway", (3 + unit(i, 21) * 10).toFixed(1) + "px");
+      inner.style.setProperty("--sway-dur", "12.57s");
+      inner.style.setProperty("--sway-delay", (-unit(i, 23) * 12.57).toFixed(2) + "s");
+
+      outer.appendChild(inner);
+      frag.appendChild(outer);
+    }
+    container.appendChild(frag);
+  }
+
+  /* ---------- Garland bulbs (§4.3) ---------- */
+  function buildGarland(el) {
+    var n = parseInt(el.dataset.bulbs, 10);
+    el.innerHTML = "";
+    for (var i = 0; i < n; i++) {
+      var b = document.createElement("span");
+      b.className = "bulb";
+      b.style.left = (5 + (90 * i) / Math.max(1, n - 1)).toFixed(2) + "%";
+      b.style.setProperty("--bulb", PALETTE[i % PALETTE.length]);
+      b.style.setProperty("--tw-dur", (3.4 + unit(i, 17) * 2.8).toFixed(2) + "s");
+      b.style.setProperty("--tw-delay", (-unit(i, 19) * 6).toFixed(2) + "s");
+      el.appendChild(b);
+    }
+  }
+
+  /* ---------- Stage fit ---------- */
+  var stageViewport = $("#stageViewport");
+  var stageInner = $("#stageInner");
+
+  function fitStage() {
+    if (!stageViewport || !stageInner) return;
+    var available = stageViewport.clientWidth;
+    var scale = Math.min(1, available / 1040);
+    stageInner.style.transform = "scale(" + scale + ")";
+    stageViewport.style.height = Math.round(stageInner.offsetHeight * scale) + "px";
+  }
+
+  /* ---------- Render state ---------- */
+  function syncSeg(sel, value) {
+    $$(sel + " button").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.value === value ? "true" : "false");
+    });
+  }
+
+  function update() {
+    var show = shouldShow();
+    var season = isActive(state.date);
+    var greeting = greetingFor(state.date);
+
+    document.body.dataset.appearance = state.appearance;
+    document.body.dataset.surface = state.surface;
+    document.body.classList.toggle("festive-off", !show);
+    document.body.classList.toggle("is-festive", show);
+    document.body.classList.toggle("reduce-motion", state.reduceMotion);
+
+    /* Greeting is seasonal even in Always mode (§2.3). */
+    $("#splashGreeting").textContent = (show && greeting) ? greeting : "Hey there! 👋";
+
+    var status;
+    if (show && season) status = "In season";
+    else status = "Off-season";
+    $("#statusText").textContent = status;
+
+    var dateLabel = state.date.toLocaleDateString(undefined, {
+      weekday: "short", month: "short", day: "numeric", year: "numeric"
+    });
+    var detail = dateLabel;
+
+    var next = nextTransition(state.date);
+    if (next) {
+      detail += " · next change " + next.toLocaleDateString(undefined, {
+        month: "short", day: "numeric"
+      });
+    }
+    if (!show) detail += " · decorations hidden";
+    else detail += greeting ? " · “" + greeting + "”" : " · normal greeting";
+    $("#statusDetail").textContent = detail;
+
+    var factor = state.surface === "main" ? 1 : (state.surface === "popover" ? 0.55 : 0.7);
+    var count = Math.round(state.density * factor);
+    $("#densityValue").textContent = count + " flakes · " + state.surface;
+
+    syncSeg("#appearanceSeg", state.appearance);
+    syncSeg("#surfaceSeg", state.surface);
+    $("#reduceMotion").checked = state.reduceMotion;
+    $("#density").value = state.density;
+
+    window.requestAnimationFrame(fitStage);
+  }
+
+  /* ---------- Controls ---------- */
+  function bindSeg(sel, key) {
+    $(sel).addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-value]");
+      if (!btn) return;
+      state[key] = btn.dataset.value;
+      update();
+    });
+  }
+
+  bindSeg("#appearanceSeg", "appearance");
+  bindSeg("#surfaceSeg", "surface");
+
+  $("#dateInput").addEventListener("change", function (e) {
+    if (!e.target.value) return;
+    state.date = parseDate(e.target.value);
+    update();
+  });
+
+  $("#datePresets").addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-date]");
+    if (!btn) return;
+    var parts = btn.dataset.date.split("-").map(Number);
+    var now = new Date();
+    var year = now.getFullYear();
+    if (parts[0] === 1 && now.getMonth() === 11) year += 1;
+    var iso = year + "-" + String(parts[0]).padStart(2, "0") + "-" + String(parts[1]).padStart(2, "0");
+    $("#dateInput").value = iso;
+    state.date = parseDate(iso);
+    update();
+  });
+
+  $("#reduceMotion").addEventListener("change", function (e) {
+    state.reduceMotion = e.target.checked;
+    update();
+  });
+
+  $("#density").addEventListener("input", function (e) {
+    state.density = parseInt(e.target.value, 10);
+    $$(".snow").forEach(buildSnow);
+    update();
+  });
+
+  window.addEventListener("resize", function () {
+    window.requestAnimationFrame(fitStage);
+  });
+
+  /* ---------- Init ---------- */
+  var today = new Date();
+  var isoToday = today.getFullYear() + "-" +
+    String(today.getMonth() + 1).padStart(2, "0") + "-" +
+    String(today.getDate()).padStart(2, "0");
+  $("#dateInput").value = isoToday;
+  state.date = parseDate(isoToday);
+  state.reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  $$(".garland").forEach(buildGarland);
+  $$(".snow").forEach(buildSnow);
+  update();
+  window.requestAnimationFrame(fitStage);
+})();
+</script>
+
+
+
+</body>
+</html>

@@ -59,6 +59,75 @@ enum Theme {
         endPoint: .bottomTrailing
     )
 
+    // MARK: - Festive decorative tokens (Dec 1 – Jan 6)
+
+    /// Snow flake color. Light mode uses a darker blue-gray plus a faint white halo
+    /// so flakes stay visible on the light canvas and white cards (§4.2).
+    private static let snowDark = NSColor(srgbRed: 0.933, green: 0.953, blue: 1.0, alpha: 1)   // #EEF3FF
+    private static let snowLight = NSColor(srgbRed: 0.353, green: 0.435, blue: 0.612, alpha: 1) // #5A6F9C
+
+    static var snowColor: Color { dynamic(light: snowLight, dark: snowDark) }
+    /// Light-mode opacity multiplier so the darker flake reads at the same weight (§4.2).
+    static var snowOpacityScale: Double { 1.55 }
+
+    /// Warm interior glow at the top-right of a surface (§4.1). Never animated.
+    static var festiveGlowColor: Color {
+        dynamic(
+            light: NSColor(srgbRed: 1.0, green: 0.706, blue: 0.353, alpha: 0.13),  // rgba(255,180,90,.13)
+            dark:  NSColor(srgbRed: 1.0, green: 0.784, blue: 0.471, alpha: 0.20)   // rgba(255,200,120,.20)
+        )
+    }
+
+    /// Bulb palette for the light garland (§4.3), in order.
+    static let festiveBulbColors: [Color] = [
+        Color(red: 1.0, green: 0.824, blue: 0.478),  // #FFD27A
+        Color(red: 1.0, green: 0.604, blue: 0.463),  // #FF9A76
+        Color(red: 1.0, green: 0.945, blue: 0.839),  // #FFF1D6
+        Color(red: 0.914, green: 0.384, blue: 0.184),// #E9622F
+        Color(red: 1.0, green: 0.773, blue: 0.420),  // #FFC46B
+    ]
+
+    /// Gold star / trim accent for garland + trees (§4.3, §4.4).
+    static var festiveGold: Color {
+        dynamic(
+            light: NSColor(srgbRed: 0.851, green: 0.608, blue: 0.0, alpha: 1),    // #D99B00
+            dark:  NSColor(srgbRed: 1.0, green: 0.824, blue: 0.478, alpha: 0.42)  // rgba(255,196,120,.42)
+        )
+    }
+
+    /// Garland strand accent (the warm orange wire) (§4.3).
+    static var festiveGarlandStrand: Color {
+        Color(red: 0.914, green: 0.384, blue: 0.184).opacity(0.42)  // rgba(233,98,47,.42)
+    }
+
+    /// Tree foliage + trunk + star for the two corner trees (§4.4).
+    static var treeFoliage: Color {
+        dynamic(
+            light: NSColor(srgbRed: 0.169, green: 0.373, blue: 0.278, alpha: 1),  // #2B5F47
+            dark:  NSColor(srgbRed: 0.184, green: 0.420, blue: 0.310, alpha: 1)   // #2F6B4F
+        )
+    }
+    static var treeTrunk: Color {
+        dynamic(
+            light: NSColor(srgbRed: 0.420, green: 0.290, blue: 0.188, alpha: 1),  // #6B4A30
+            dark:  NSColor(srgbRed: 0.416, green: 0.271, blue: 0.173, alpha: 1)   // #6A452C
+        )
+    }
+    static var treeStar: Color {
+        dynamic(
+            light: NSColor(srgbRed: 0.851, green: 0.608, blue: 0.0, alpha: 1),    // #D99B00
+            dark:  NSColor(srgbRed: 1.0, green: 0.824, blue: 0.478, alpha: 1)     // #FFD27A
+        )
+    }
+
+    /// Snowbank along the bottom edge of the launch surface (§4.5).
+    static var snowbankColor: Color {
+        dynamic(
+            light: NSColor(srgbRed: 0.353, green: 0.435, blue: 0.612, alpha: 0.14),  // rgba(90,111,156,.14)
+            dark:  NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 0.18)          // rgba(255,255,255,.18)
+        )
+    }
+
     // MARK: - Metrics
 
     enum Space {
@@ -119,11 +188,18 @@ enum Theme {
 
 /// Page canvas: adaptive background behind scroll content.
 struct ScreenBackground: ViewModifier {
+    @Environment(\.festiveLayerActive) private var festiveActive
+
     func body(content: Content) -> some View {
         ZStack {
             Theme.canvas.ignoresSafeArea()
+            if festiveActive {
+                FestiveBackdrop(surface: .main, active: true)
+                    .ignoresSafeArea()
+            }
             content
         }
+        .animation(.easeInOut(duration: 0.35), value: festiveActive)
     }
 }
 

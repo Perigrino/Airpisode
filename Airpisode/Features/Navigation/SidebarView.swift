@@ -6,9 +6,11 @@ struct SidebarView: View {
     @EnvironmentObject private var appState: AppState
     @Binding var selection: AppSection?
 
+    private var navTitle: String { "Library" }
+
     var body: some View {
         List(selection: $selection) {
-            Section("Library") {
+            Section(navTitle) {
                 row(.dashboard)
                 row(.shows, count: showCount)
                 row(.movies, count: movieCount)

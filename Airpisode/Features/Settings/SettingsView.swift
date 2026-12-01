@@ -216,12 +216,6 @@ private struct NotificationSettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section {
-                Button("Send Test Alert") {
-                    Task { await appState.sendTestAlert() }
-                }
-                .help("Sends a notification now so you can check how alerts look")
-            }
         }
         .formStyle(.grouped)
         .task {

@@ -81,15 +81,21 @@ jobs:
           VERSION=$(basename "$DMG" .dmg | sed 's/^Airpisode-//')
           SHA=$(shasum -a 256 "$DMG" | awk '{print $1}')
           NOTES="dist/Airpisode-${VERSION}.md"
+          if [ -f "docs/releases/${VERSION}.md" ]; then
+            cp "docs/releases/${VERSION}.md" "$NOTES"
+          else
+            {
+              echo "Download the DMG, open it, and drag Airpisode to Applications."
+              echo "The bundle ships keyless: enter your own TMDB key on first launch."
+              echo "Existing copies update from the menu (⇧⌘U) once the appcast is published."
+            } > "$NOTES"
+          fi
           {
-            echo "Download the DMG, open it, and drag Airpisode to Applications."
-            echo "The bundle ships keyless: enter your own TMDB key on first launch."
-            echo "Existing copies update from the menu (⇧⌘U) once the appcast is published."
             echo ""
             echo "---"
             echo ""
             echo "**\`$(basename "$DMG")\`** \`${SHA}\` (sha256)"
-          } > "$NOTES"
+          } >> "$NOTES"
           cp "$NOTES" dist/notes.md
 
       # Optional: without the EdDSA key there is no appcast to publish, and the

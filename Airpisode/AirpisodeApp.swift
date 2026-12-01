@@ -212,6 +212,11 @@ struct RootView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 212, max: 280)
         } detail: {
             detail
+                .overlay {
+                    FestiveTrim(surface: .main, active: appState.festiveActive)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
                 .navigationTitle(currentSection.title)
                 .navigationSubtitle(currentSubtitle)
         }
@@ -221,6 +226,7 @@ struct RootView: View {
             minWidth: 880, idealWidth: 1120, maxWidth: .infinity,
             minHeight: 620, idealHeight: 760, maxHeight: .infinity
         )
+        .festiveLayerActive(appState.festiveActive)
         .task {
             await appState.loadLibrary()
             // Keeps alerts fresh even after the window is closed (hourly passes).

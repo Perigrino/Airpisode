@@ -119,16 +119,19 @@ struct EmptyState: View {
     let message: String
     var actionTitle: String?
     var action: (() -> Void)?
+    /// When true during the festive period, renders holiday icon/copy variants.
+    var festive: Bool = false
 
     var body: some View {
         VStack(spacing: Theme.Space.m) {
-            Image(systemName: systemImage)
+            Image(systemName: festive ? "snowflake" : systemImage)
                 .font(.system(size: 34, weight: .light))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(festive ? Theme.snowColor : .secondary)
                 .padding(.bottom, 2)
-            Text(title)
+            Text(festive ? festiveTitle : title)
                 .font(.headline)
-            Text(message)
+                .foregroundStyle(festive ? Theme.snowColor : .primary)
+            Text(festive ? festiveMessage : message)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -144,6 +147,9 @@ struct EmptyState: View {
         .padding(.vertical, 56)
         .appear()
     }
+
+    private var festiveTitle: String { "\(title)" }
+    private var festiveMessage: String { "\(message) 🎄" }
 }
 
 /// Inline, non-blocking problem banner with an optional recovery action.

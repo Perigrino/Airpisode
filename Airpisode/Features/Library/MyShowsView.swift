@@ -9,6 +9,8 @@ struct MyShowsView: View {
     @AppStorage("shows.filter") private var filterRaw = Library.ShowFilter.all.rawValue
     @AppStorage("shows.sort") private var sortRaw = Library.LibrarySort.name.rawValue
 
+    private var festiveActive: Bool { appState.festiveActive }
+
     private var filter: Library.ShowFilter {
         Library.ShowFilter(rawValue: filterRaw) ?? .all
     }
@@ -44,19 +46,19 @@ struct MyShowsView: View {
                             systemImage: "tv",
                             title: "No shows yet",
                             message: "Track a show and every new episode appears in To Watch before it airs.",
-                            actionTitle: "Find shows"
-                        ) {
-                            appState.selectedSection = .discover
-                        }
+                            actionTitle: "Find shows",
+                            action: { appState.selectedSection = .discover },
+                            festive: festiveActive
+                        )
                     } else if shows.isEmpty {
                         EmptyState(
                             systemImage: "line.3.horizontal.decrease.circle",
                             title: "No shows match",
                             message: "Try a different search, or show everything again.",
-                            actionTitle: "Clear search and filters"
-                        ) {
-                            clearFilters()
-                        }
+                            actionTitle: "Clear search and filters",
+                            action: { clearFilters() },
+                            festive: festiveActive
+                        )
                     } else {
                         ForEach(activeShows) { title in
                             card(title, isArchived: false).id(title.id)

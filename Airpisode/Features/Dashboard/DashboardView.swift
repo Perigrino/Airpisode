@@ -54,10 +54,10 @@ struct DashboardView: View {
                         systemImage: "checklist",
                         title: "Nothing to watch yet",
                         message: "Track a show or movie and its next release appears here, with what is already waiting for you.",
-                        actionTitle: "Find something to track"
-                    ) {
-                        appState.selectedSection = .discover
-                    }
+                        actionTitle: "Find something to track",
+                        action: { appState.selectedSection = .discover },
+                        festive: appState.festiveActive
+                    )
                 } else {
                     // Waiting first: it is the only part that asks for an action.
                     if !airedEpisodes.isEmpty || !airedMovies.isEmpty {
